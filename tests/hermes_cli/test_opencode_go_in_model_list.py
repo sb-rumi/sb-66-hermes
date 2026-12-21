@@ -22,8 +22,20 @@ _OPENCODE_GO_REQUIRED = {
 }
 
 
+# Small stand-in for the models.dev opencode-go entries, so the merge is
+# exercised without the live registry (whose size and contents drift).
+_MODELS_DEV_OPENCODE_GO = ["mimo-v2.5-pro", "example-new-model"]
+
+
+def _fake_list_agentic_models(provider):
+    return list(_MODELS_DEV_OPENCODE_GO) if provider == "opencode-go" else []
+
+
 @patch.dict(os.environ, {"OPENCODE_GO_API_KEY": "test-key"}, clear=False)
-def test_opencode_go_appears_when_api_key_set():
+@patch("agent.models_dev.fetch_models_dev", return_value={})
+@patch("hermes_cli.models.cached_provider_model_ids", return_value=[])
+@patch("agent.models_dev.list_agentic_models", side_effect=_fake_list_agentic_models)
+def test_opencode_go_appears_when_api_key_set(*_mocks):
     """opencode-go should appear in list_authenticated_providers when OPENCODE_GO_API_KEY is set."""
     providers = list_authenticated_providers(current_provider="openrouter", max_models=50)
 
@@ -41,6 +53,8 @@ def test_opencode_go_appears_when_api_key_set():
         f"opencode-go picker should include the curated floor; missing: {sorted(missing)}. "
         f"Got: {opencode_go['models']}"
     )
+    # models.dev additions are merged on top of the curated floor.
+    assert set(_MODELS_DEV_OPENCODE_GO) <= present
     # opencode-go can appear as "built-in" (from PROVIDER_TO_MODELS_DEV when
     # models.dev is reachable) or "hermes" (from HERMES_OVERLAYS fallback when
     # the API is unavailable, e.g. in CI).
