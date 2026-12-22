@@ -1,0 +1,112 @@
+# =============================================================================
+# Hermes profile: sb-66-1
+# =============================================================================
+# Install on the machine that runs Hermes:
+#   hermes profile create sb-66-1
+#   cp sb-66/profiles/sb-66-1/config.yaml ~/.hermes/profiles/sb-66-1/config.yaml
+#   hermes -p sb-66-1 setup        # adds the API key to this profile's .env
+#   hermes -p sb-66-1              # start chatting as sb-66-1
+#
+# This profile is its own island: its config, .env (keys), memory, sessions,
+# skills and gateway are separate from the default profile and any other one.
+# Keys never go in this file - only in ~/.hermes/profiles/sb-66-1/.env.
+# Any key not set here falls back to Hermes' built-in defaults.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Model and provider
+# -----------------------------------------------------------------------------
+model:
+  # Direct Anthropic API. Needs ANTHROPIC_API_KEY in this profile's .env.
+  provider: "anthropic"
+  default: "claude-opus-5-5"
+  # Run `hermes -p sb-66-1 model` to pick another model from a list.
+
+# Cheaper model for side jobs (session titles, summaries, compression).
+auxiliary:
+  compression:
+    provider: "anthropic"
+    model: "claude-haiku-5-5"
+  title_generation:
+    provider: "anthropic"
+    model: "claude-haiku-5-5"
+
+# -----------------------------------------------------------------------------
+# Agent loop
+# -----------------------------------------------------------------------------
+agent:
+  max_turns: 90
+  # Toolsets switched off everywhere for this profile, whatever the platform.
+  disabled_toolsets:
+    - image_gen
+    - moa
+    - rl
+
+# -----------------------------------------------------------------------------
+# Tools: which toolsets each surface gets
+# -----------------------------------------------------------------------------
+# `hermes -p sb-66-1 tools` changes these with a menu.
+# `hermes chat --list-toolsets` shows every toolset and its tools.
+platform_toolsets:
+  cli: [hermes-cli]
+  telegram: [hermes-telegram]
+  slack: [hermes-slack]
+  discord: [hermes-discord]
+
+terminal:
+  backend: "local"      # local | docker | ssh | modal | daytona | singularity
+  timeout: 180
+
+# Approvals: dangerous terminal commands still ask before running.
+delegation:
+  max_concurrent_children: 3
+  max_spawn_depth: 2
+  orchestrator_enabled: true
+  subagent_auto_approve: false
+  # Subagents use the same provider/model as the parent unless set here.
+  provider: ""
+  model: ""
+
+# -----------------------------------------------------------------------------
+# Memory (kept inside this profile only)
+# -----------------------------------------------------------------------------
+memory:
+  memory_enabled: true          # agent's own notes about the environment/work
+  user_profile_enabled: true    # notes about you: preferences, style
+  write_approval: true          # ask before saving or changing a memory
+  memory_char_limit: 2200
+  user_char_limit: 1375
+  provider: ""                  # "" = built-in file memory; or honcho, mem0, ...
+
+compression:
+  enabled: true
+  threshold: 0.75
+  protect_last_n: 20
+
+# -----------------------------------------------------------------------------
+# Gateway (Telegram / Slack / Discord ...)
+# -----------------------------------------------------------------------------
+# Start with:  hermes -p sb-66-1 gateway
+# Bot tokens go in this profile's .env (e.g. TELEGRAM_BOT_TOKEN, SLACK_BOT_TOKEN),
+# never here. A token can only be used by one profile at a time.
+session_reset:
+  mode: both            # reset on 24h idle or at the daily hour
+  idle_minutes: 1440
+  at_hour: 4
+
+group_sessions_per_user: true
+
+# platforms:
+#   telegram:
+#     reply_to_mode: "first"
+#     allowed_chats: ["-100xxxxxxxxxx"]
+# discord:
+#   require_mention: true
+#   auto_thread: true
+
+# -----------------------------------------------------------------------------
+# Display
+# -----------------------------------------------------------------------------
+display:
+  show_cost: true
+  show_reasoning: false
